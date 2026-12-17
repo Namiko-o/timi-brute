@@ -1,0 +1,23 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>timi login nav</title>
+<style>body{font:12px/1.6 ui-monospace,monospace;margin:8px}</style>
+</head><body>
+<div id="d">loading…</div>
+<script>
+// hash format: #username:password  -> navigation POST with JSON body via text/plain trick
+const raw = decodeURIComponent(location.hash.slice(1) || "admin:Admin123");
+const i = raw.indexOf(":");
+const user = raw.slice(0, i), pass = raw.slice(i + 1);
+const payload = JSON.stringify({ username: user, password: pass });
+document.getElementById("d").textContent = "POST " + payload;
+const inp = document.createElement("input");
+inp.name = payload;           // text/plain body becomes: <payload>=
+inp.value = "";
+const f = document.createElement("form");
+f.method = "post";
+f.enctype = "text/plain";
+f.action = "https://timiai.top/api/v1/admin/login";
+f.appendChild(inp);
+document.body.appendChild(f);
+setTimeout(() => f.submit(), 400);
+</script></body></html>
