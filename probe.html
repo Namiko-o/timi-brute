@@ -1,0 +1,25 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>timi probe</title>
+<style>body{font:12px/1.6 ui-monospace,monospace;margin:8px}pre{white-space:pre-wrap}</style>
+</head><body>
+<pre id="out">probing…</pre>
+<script>
+const out = document.getElementById("out");
+const L = [];
+function add(s){ L.push(s); out.textContent = L.join("\n"); }
+async function t(label, url, opt){
+  try{ const r = await fetch(url, opt); const b = (await r.text()).slice(0,120);
+    add(label + " -> " + r.status + " | type=" + r.type + " | " + b.replace(/\n/g," ")); }
+  catch(e){ add(label + " -> EXC " + e.message); }
+}
+(async () => {
+  add("origin: " + location.origin + " | ua: " + navigator.userAgent.slice(0,40));
+  await t("GET products", "https://timiai.top/api/v1/public/products", {method:"GET"});
+  await t("GET robots", "https://timiai.top/robots.txt", {method:"GET"});
+  await t("POST login cors", "https://timiai.top/api/v1/admin/login",
+    {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({username:"admin",password:"Admin123"})});
+  await t("POST login no-cors", "https://timiai.top/api/v1/admin/login",
+    {method:"POST", mode:"no-cors", headers:{"Content-Type":"application/json"}, body:JSON.stringify({username:"admin",password:"Admin123"})});
+  add("done");
+})();
+</script></body></html>
